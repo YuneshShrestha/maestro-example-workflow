@@ -1,0 +1,43 @@
+appId: com.bytecaretech.briz.dev
+---
+- launchApp:
+    clearState: true
+
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn: "Next"
+- tapOn: "Continue as Guest"
+- tapOn: "Profile"
+- tapOn: "Login"
+- tapOn: "Phone Number"
+- inputText: "9800005551"
+- tapOn: "Continue"
+- tapOn:
+    text: "|"
+    index: 12
+- inputText: "123456"
+- waitForAnimationToEnd:
+    timeout: 100
+# Existing user: start timer immediately after OTP
+- evalScript: ${output.startTime = Date.now()}
+
+- runFlow:
+    when:
+      visible: "Your Name"
+    commands:
+      - tapOn: "Your Name"
+      - inputText: "Yunesh"
+      - tapOn: "Continue"
+      - evalScript: ${output.startTime = Date.now()}
+
+# Wait until Home appears
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+# Calculate elapsed time
+- evalScript: ${output.endTime = Date.now()}
+- evalScript: '${console.log("Navigation Time: " + (output.endTime - output.startTime) + " ms")}'

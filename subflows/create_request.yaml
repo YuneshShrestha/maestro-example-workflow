@@ -1,0 +1,58 @@
+appId: com.bytecaretech.briz.dev
+name: Create one product request (subflow, starts on Home)
+---
+# Unique name with a random number at the end.
+# itemMatch: Flutter merges a card's texts into one accessibility label
+# (e.g. "MI\nMaestro Item 123\nQty: 2") and Maestro matches the whole label,
+# so assertions use a contains-regex instead of the bare name.
+- evalScript: ${output.itemName = 'Maestro Item ' + Math.floor(Math.random() * 1000000)}
+- evalScript: ${output.itemMatch = '.*' + output.itemName + '.*'}
+
+# ---------- Open the request sheet ----------
+# The home field rotates suggestion text, so target it by id, not text.
+- tapOn:
+    id: home_request_product_field
+- extendedWaitUntil:
+    visible:
+      id: request_item_name_field
+    timeout: 10000
+
+# ---------- Fill the form ----------
+# Quantity and details first: the item-name suggestion dropdown can cover the
+# fields below it once you type a name.
+- tapOn:
+    id: request_quantity_field
+- inputText: "2"
+- tapOn:
+    id: request_item_details_field
+- inputText: "Maestro test, please ignore"
+- tapOn:
+    id: request_item_name_field
+- inputText: ${output.itemName}
+- hideKeyboard
+
+# ---------- Send ----------
+- evalScript: ${output.startTime = Date.now()}
+- tapOn:
+    id: request_send_button
+
+# Ambiguous item names open the category review sheet: pick the first category.
+- runFlow:
+    when:
+      visible:
+        id: review_request_category
+    commands:
+      - tapOn:
+          id: review_request_category
+          index: 0
+      - tapOn:
+          id: review_request_send_button
+
+# Loading pulse -> request details page
+- extendedWaitUntil:
+    visible:
+      id: customer_request_details
+    timeout: 30000
+- evalScript: ${output.endTime = Date.now()}
+- evalScript: '${console.log(output.itemName + " | Request Send Time: " + (output.endTime - output.startTime) + " ms")}'
+- assertVisible: ${output.itemMatch}

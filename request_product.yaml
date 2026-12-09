@@ -1,0 +1,60 @@
+appId: com.bytecaretech.briz.dev
+name: Request products and verify them on the Requests tab
+tags:
+  - request
+---
+# Start from a logged-in customer on Home
+- runFlow: login.yaml
+
+# ---------- First request ----------
+- runFlow: subflows/create_request.yaml
+- evalScript: ${output.firstItemMatch = output.itemMatch}
+
+# Back from details goes to the Requests tab (PopScope -> requestsRoute).
+# Tap the app bar's BackButton (label "Back"): Maestro's `back` is Android-only.
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: customer_request_card
+    timeout: 15000
+
+# ---------- 10 more requests ----------
+- evalScript: ${output.count = 0}
+- repeat:
+    times: 10
+    commands:
+      - evalScript: ${output.count = output.count + 1}
+      - evalScript: '${console.log("Creating extra request " + output.count + "/10")}'
+      - tapOn:
+          id: nav_home
+      - runFlow: subflows/create_request.yaml
+      - tapOn: "Back"
+      - extendedWaitUntil:
+          visible:
+            id: customer_request_card
+          timeout: 15000
+
+# ---------- Verify on the Requests tab ----------
+# Newest request (from the last loop) should be near the top.
+- scrollUntilVisible:
+    element:
+      text: ${output.itemMatch}
+    direction: DOWN
+    timeout: 15000
+- assertVisible: ${output.itemMatch}
+
+# First request should still be in the list, further down.
+- scrollUntilVisible:
+    element:
+      text: ${output.firstItemMatch}
+    direction: DOWN
+    timeout: 30000
+- assertVisible: ${output.firstItemMatch}
+
+# Open it from the list to confirm the card links to its details
+- tapOn: ${output.firstItemMatch}
+- extendedWaitUntil:
+    visible:
+      id: customer_request_details
+    timeout: 15000
+- assertVisible: ${output.firstItemMatch}
